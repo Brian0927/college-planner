@@ -118,7 +118,7 @@ export default {
     },
     {
       "id": "tag.major-elective",
-      "label": "主修選修",
+      "label": "其餘選修",
       "color": "#B08D3F"
     },
     {

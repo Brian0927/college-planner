@@ -47,7 +47,8 @@ export function catalogGroups(plan, ruleset) {
     if (supporting.length && (track || catalogYear)) groups.unshift({ label: '流程圖中的系定必修', items: supporting });
     return { ...group, groups };
   });
-  if (catalogYear || track) return trackRows;
+  const minorGroups = standard.filter(group => group.id.startsWith('grp.minor.'));
+  if (catalogYear || track) return [...trackRows, ...minorGroups];
   return [...standard, ...trackRows, ...languageGroups, ...generalEducationGroups()];
 }
 

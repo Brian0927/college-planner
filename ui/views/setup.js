@@ -202,7 +202,7 @@ function bindEvents() {
     if (t.name === 'majorPick') return store.setMajor(t.value);
     if (t.name === 'minorPick') {
       store.selectMinor(t.value);
-      return toast(t.value ? '已切換輔系；原有課程保留，舊輔系課程改列主修選修' : '已取消輔系；課程保留');
+      return toast(t.value ? '已切換輔系；原有課程保留，舊輔系課程改列其餘選修' : '已取消輔系；課程保留');
     }
     if (t.dataset.option) {
       store.setOption(t.dataset.option, t.value);
