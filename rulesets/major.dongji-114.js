@@ -1070,21 +1070,6 @@ export default {
       ]
     },
     {
-      "id": "grp.zero",
-      "label": "零學分必修",
-      "note": "不計學分，但未通過不得畢業",
-      "rule": {
-        "type": "all"
-      },
-      "items": [
-        {
-          "name": "操行",
-          "credit": 0,
-          "note": "每學期成績及格"
-        }
-      ]
-    },
-    {
       "id": "grp.pe",
       "label": "體育課程（0 學分）",
       "rule": {

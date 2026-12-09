@@ -125,7 +125,7 @@ function migrate(data) {
     customIdentities: [...(data.customIdentities || [])],
     // 舊版規劃檔沒有 section（選的班）與 customSlots（自訂時段），讀進來就是都還沒設。
     // 兩者只能擇一：檔案裡兩個都有時留自訂時段（畫面本來就以它為準），選班清掉
-    courses: (data.courses || []).map((c) => {
+    courses: (data.courses || []).filter(course => String(course.name || '').replace(/\s+/g, '') !== '操行').map((c) => {
       const customSlots = slotsOrNull(c.customSlots);
       return {
         ...c,
