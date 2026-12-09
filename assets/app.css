@@ -623,7 +623,7 @@ select.detail-pick { border-color: var(--brass); }
 
 /* 方案與規定科目選取 */
 .file-actions #scenarioPick { width: auto; max-width: 15rem; }
-#scenarioDialog, #importDialog {
+#scenarioDialog {
   width: min(58rem, calc(100vw - 2rem));
   max-height: 90vh;
   max-height: 90dvh;
@@ -633,16 +633,12 @@ select.detail-pick { border-color: var(--brass); }
   background: var(--paper);
   color: var(--ink);
 }
-#scenarioDialog::backdrop, #importDialog::backdrop { background: rgb(27 34 44 / .45); }
-#importDialog[open] { display: flex; flex-direction: column; gap: 10px; }
+#scenarioDialog::backdrop { background: rgb(27 34 44 / .45); }
 #scenarioDialog:has(#scenarioForm) { max-width: 30rem; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
 .dialog-head h2 { margin: 0; }
 #importBox { min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.import-list { overflow: auto; min-height: 0; overscroll-behavior: contain; border: 1px solid var(--hairline); background: #fff; }
-#importDialog .catalog-filters { display: grid; gap: 6px 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
-#importDialog .catalog-filters label { grid-row: 1; margin: 0; }
-#importDialog .catalog-filters .footnote { grid-column: 1 / -1; margin: 0; }
+.import-list { max-height: 300px; overflow: auto; min-height: 0; overscroll-behavior: contain; border: 1px solid var(--hairline); background: #fff; }
 .program-status { display: grid; gap: 8px; padding: 8px 10px; font-size: .83rem; line-height: 1.5; }
 .program-status small { color: var(--ink-soft); }
 .scenario-table { overflow: auto; }

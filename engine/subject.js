@@ -18,14 +18,15 @@ export function evaluateSubjects(plan, ruleset) {
 
   // 課名 → 已排課程（同名多筆時取第一筆）
   const byName = new Map();
-  (plan.courses || []).filter(isCounted).forEach((c) => {
+  const courses = (plan.courses || []).filter(isCounted);
+  courses.forEach((c) => {
     const key = normalizeName(c.name);
     if (!byName.has(key)) byName.set(key, c);
   });
 
   const groups = (ruleset.subjectGroups || [])
     .filter((g) => !g.id.startsWith(PROGRAM_GROUP_PREFIX) && isActive(g, options))
-    .map((g) => walkGroup(g, byName, options));
+    .map((g) => walkGroup(g, byName, options, courses));
 
   const counted = groups.filter((g) => !g.optional);
   const flat = flatten(counted);
@@ -41,15 +42,15 @@ export function evaluateSubjects(plan, ruleset) {
   };
 }
 
-function walkGroup(group, byName, options) {
+function walkGroup(group, byName, options, courses) {
   const rule = group.rule || { type: 'all' };
   const optional = Boolean(group.optional) || rule.type === 'optional';
 
   const children = (group.groups || [])
     .filter((g) => isActive(g, options))
-    .map((g) => walkGroup(g, byName, options));
+    .map((g) => walkGroup(g, byName, options, courses));
 
-  const items = (group.items || []).map((item) => matchItem(item, byName, optional));
+  const items = (group.items || []).map((item) => matchItem(item, byName, optional, courses));
 
   const checkedItems = items.filter((i) => i.checked);
   const checkedCredits = round2(checkedItems.reduce((s, i) => s + i.credit, 0));
@@ -95,9 +96,10 @@ function walkGroup(group, byName, options) {
   };
 }
 
-function matchItem(item, byName, optional) {
+function matchItem(item, byName, optional, courses) {
   const names = [item.name, ...(item.aliases || [])];
   let hit = null;
+  const tagged = item.matchTag ? courses.filter(course => course.tag === item.matchTag) : null;
   for (const n of names) {
     const found = byName.get(normalizeName(n));
     if (found) {
@@ -105,13 +107,16 @@ function matchItem(item, byName, optional) {
       break;
     }
   }
+  if (tagged) hit = tagged[0] || null;
   return {
     name: item.name,
     credit: toNumber(item.credit),
     note: item.note || '',
     defaultTag: item.tag || null,
     optional,
-    checked: Boolean(hit),
+    checked: tagged ? tagged.length >= (item.minCourses || 1) : Boolean(hit),
+    have: tagged ? tagged.length : null,
+    need: tagged ? (item.minCourses || 1) : null,
     courseId: hit ? hit.id : null,
     semester: hit ? hit.semester : null,
     actualTag: hit ? hit.tag || null : null,

@@ -102,11 +102,6 @@ export default {
       "color": "#9E4B45"
     },
     {
-      "id": "tag.track",
-      "label": "專業學程",
-      "color": "#4A6FA1"
-    },
-    {
       "id": "tag.track-control",
       "label": "電控學程",
       "color": "#39699A"
@@ -115,6 +110,16 @@ export default {
       "id": "tag.track-nano",
       "label": "奈微米學程",
       "color": "#587C60"
+    },
+    {
+      "id": "tag.track-energy",
+      "label": "能源學程",
+      "color": "#A16D39"
+    },
+    {
+      "id": "tag.track-precision",
+      "label": "精密機械與智慧製造學程",
+      "color": "#73619C"
     },
     {
       "id": "tag.major-elective",
@@ -227,7 +232,8 @@ export default {
           "id": "bkt.track",
           "label": "專業學程",
           "tags": [
-            "tag.track",
+            "tag.track-energy",
+            "tag.track-precision",
             "tag.track-control",
             "tag.track-nano"
           ],
@@ -793,7 +799,7 @@ export default {
         "option": "track",
         "equals": "energy"
       },
-      "defaultTag": "tag.track",
+      "defaultTag": "tag.track-energy",
       "groups": [
         {
           "id": "grp.track.energy.core",
@@ -805,17 +811,17 @@ export default {
             {
               "name": "進階流體力學",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "能源工程",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "熱傳與質傳學",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             }
           ]
         },
@@ -830,87 +836,87 @@ export default {
             {
               "name": "數值分析",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "近代物理導論",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "線性代數",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "飛行力學",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-energy"
             },
             {
               "name": "燃燒學概論",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所"
             },
             {
               "name": "熱對流",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所"
             },
             {
               "name": "計算流體力學",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所"
             },
             {
               "name": "氣體動力學",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所"
             },
             {
               "name": "噴射推進",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所"
             },
             {
               "name": "層流理論",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "冷凍空調系統模擬與熱交換",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "生醫微熱流",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "電子裝備冷卻系統",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "進階微流體系統",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "實驗熱流學",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-energy",
               "note": "研究所；依實際開課學分調整"
             }
           ]
@@ -924,7 +930,7 @@ export default {
         "option": "track",
         "equals": "precision"
       },
-      "defaultTag": "tag.track",
+      "defaultTag": "tag.track-precision",
       "groups": [
         {
           "id": "grp.track.precision.core",
@@ -936,17 +942,17 @@ export default {
             {
               "name": "智慧製造導論",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "光機電系統設計",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "電腦輔助設計與製造",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             }
           ]
         },
@@ -961,102 +967,102 @@ export default {
             {
               "name": "控制系統一",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "工程光學",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "振動學",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "微機電系統導論",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "有限單元法導論",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "創新工程設計",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "磁性元件概論",
               "credit": 3,
-              "tag": "tag.track"
+              "tag": "tag.track-precision"
             },
             {
               "name": "精密機械設計一",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所"
             },
             {
               "name": "精密機械設計二",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所"
             },
             {
               "name": "製程診斷與分析",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所"
             },
             {
               "name": "微奈米製造技術",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所"
             },
             {
               "name": "光電子學",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所"
             },
             {
               "name": "電腦輔助製造專題",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "演化計算與最佳化",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "移動機器人與自駕車專題",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "微感測器及量測系統之訊號處理",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "微奈米系統之感測與致動",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             },
             {
               "name": "微小尺度系統設計與製作技術",
               "credit": 3,
-              "tag": "tag.track",
+              "tag": "tag.track-precision",
               "note": "研究所；依實際開課學分調整"
             }
           ]
@@ -1088,12 +1094,16 @@ export default {
       "items": [
         {
           "name": "大一體育",
+          "matchTag": "tag.pe-first",
+          "minCourses": 1,
           "credit": 0,
           "tag": "tag.pe-first",
           "note": "必修 1 門"
         },
         {
           "name": "體育（興趣選項）",
+          "matchTag": "tag.pe",
+          "minCourses": 5,
           "credit": 0,
           "tag": "tag.pe",
           "note": "必修 5 門；可自行新增實際項目課名"

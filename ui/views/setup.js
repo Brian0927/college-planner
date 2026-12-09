@@ -83,7 +83,7 @@ export function renderSetup(progress) {
     </details>
   `;
 
-  if ($('#importDialog').open) renderImportPanel();
+  renderImportPanel();
   if (!bound) bindEvents();
 }
 
@@ -147,7 +147,7 @@ function customRow(c) {
 function renderImportPanel() {
   const { plan, ruleset } = store;
   const rows = catalogGroups(plan, ruleset).map(group => renderGroup(group)).join('');
-  $('#importFilters').innerHTML = catalogFilters(plan, ruleset, 'Dialog');
+
 
   $('#importBox').innerHTML = `
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
@@ -228,18 +228,6 @@ function bindEvents() {
     }
   });
 
-  const dialog = $('#importDialog');
-  $('#importOpen').addEventListener('click', () => {
-    renderImportPanel();
-    dialog.showModal();
-  });
-  $('#importFilters').addEventListener('change', event => {
-    const option = event.target.dataset.option;
-    if (!option) return;
-    store.setOption(option, event.target.value);
-    $(option === 'track' ? '#catalogTrackDialog' : '#catalogYearDialog').focus();
-  });
-
   const box = $('#importBox');
   delegate(box, 'click', '#importToggleAll', () => {
     const boxes = [...box.querySelectorAll('input[type=checkbox]:not(:disabled)')];
@@ -264,7 +252,6 @@ function bindEvents() {
 
     if (!unique.length) return toast('勾選的課程都已經在清單裡了');
     store.addCourses(unique);
-    dialog.close();
     toast(
       skipped
         ? `已加入 ${unique.length} 門課，略過 ${skipped} 門重複的`

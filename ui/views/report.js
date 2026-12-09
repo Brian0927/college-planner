@@ -124,7 +124,7 @@ function itemHTML(i) {
       ? ` <span class="mismatch" title="這門課的學分算在「${esc(where)}」，不會計入本項">⚑ ${esc(where)}</span>`
       : ''
   }</span>
-      <span class="sem">${i.checked ? esc(semLabel(i.semester)) : num(i.credit)}</span>
+      <span class="sem">${i.need != null ? `${num(i.have)}／${num(i.need)} 門` : i.checked ? esc(semLabel(i.semester)) : num(i.credit)}</span>
     </div>`;
 }
 
@@ -159,7 +159,7 @@ function bucketHTML(b) {
   if (!b.active) {
     return `<div class="bkt-row off"><span class="bk-name">${esc(b.label)}<span class="bk-note">目前身分未啟用</span></span></div>`;
   }
-  const pct = b.target ? Math.min(1, (b.earned + (b.sharedCredits || 0)) / b.target) : b.earned > 0 ? 1 : 0;
+  const pct = b.target ? Math.min(1, (b.earned + (b.sharedCredits || 0)) / b.target) : b.target === 0 ? (b.met ? 1 : 0) : b.earned > 0 ? 1 : 0;
 
   const checks = b.checks
     .map(
@@ -190,7 +190,7 @@ function bucketHTML(b) {
     b.note ? `<span class="bk-note">${esc(b.note)}</span>` : ''
   }</span>
       <span class="bar"><span class="${pct >= 1 ? 'full' : ''}" style="width:${pct * 100}%"></span></span>
-      <span class="bk-num">${num(b.earned + (b.sharedCredits || 0))} / ${b.target == null ? '—' : num(b.target)}</span>
+      <span class="bk-num">${num(b.earned + (b.sharedCredits || 0))} / ${b.target == null ? '—' : num(b.target)}${b.target === 0 ? ' 學分' : ''}</span>
     </div>
     ${b.replacement ? `<div class="check-line${b.replacement.completed ? '' : ' bad'}" data-english-replacement>${b.replacement.completed ? '✓ 英文學分已透過外語修完（依排課判定）' : '○ 外語替代英文尚未完成：需初級德語一、二各 3 學分'}<span class="bk-note">須確認兩門課均及格；大四畢業審查表英文欄旁註記「以其它外語方案修課」，以便系辦及註冊組審查。</span></div>` : ''}
     ${b.sharedCredits ? '<div class="check-line">物理五選二雙重認證 ' + num(b.sharedCredits) + ' 學分，畢業總學分只計一次。</div>' : ''}

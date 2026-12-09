@@ -14,8 +14,7 @@ function matches(item, course) {
 
 /** Convert the legacy generic label while leaving existing specific labels alone. */
 export function migrateProgramTags(courses, ruleset) {
-  const programs = programGroups(ruleset).filter(group =>
-    ['tag.track-control', 'tag.track-nano'].includes(group.defaultTag));
+  const programs = programGroups(ruleset);
 
   for (const course of courses) {
     if (course.tag !== 'tag.track') continue;
@@ -27,7 +26,7 @@ export function migrateProgramTags(courses, ruleset) {
     const electives = programs.filter(group => group.groups[1].items.some(item => matches(item, course)));
     // The shared sensing and actuation elective is filed under nano by default.
     const program = electives.find(group => group.defaultTag === 'tag.track-nano') || electives[0];
-    if (program) course.tag = program.defaultTag;
+    course.tag = program?.defaultTag || ruleset.fallbackTag;
   }
 }
 

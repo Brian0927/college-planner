@@ -185,6 +185,7 @@ function save() {
 
 function commit() {
   plan.courses.forEach(c => normalizePlanCourse(c, plan.options));
+  migrateProgramTags(plan.courses, getModule(plan.majorId));
   save();
   listeners.forEach((fn) => fn(plan));
 }
