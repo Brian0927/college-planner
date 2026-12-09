@@ -464,6 +464,13 @@ export const store = {
     plan.courses = plan.courses.filter((x) => x.id !== id);
     commit();
   },
+  removeUnscheduledCourses() {
+    const count = plan.courses.filter(course => !course.semester).length;
+    if (!count) return 0;
+    plan.courses = plan.courses.filter(course => course.semester);
+    commit();
+    return count;
+  },
   assign(id, semester) {
     const c = plan.courses.find((x) => x.id === id);
     if (!c || c.semester === semester) return false;

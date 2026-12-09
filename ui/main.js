@@ -7,7 +7,7 @@
  */
 
 /** 版本標記：畫面右下角會顯示，用來確認瀏覽器跑的是不是最新檔案 */
-export const BUILD = 'v34';
+export const BUILD = 'v35';
 
 import { evaluate } from '../engine/index.js';
 import { store } from './store.js';
@@ -162,6 +162,15 @@ on('#persistToggle', 'change', (e) => {
 });
 on('#tagEditorBtn', 'click', openTagEditor);
 on('#helpBtn', 'click', openHelp);
+on('#clearPoolBtn', 'click', () => {
+  const count = store.plan.courses.filter(course => !course.semester).length;
+  if (!count) return toast('目前沒有待排課程');
+  if (!confirm(`確定刪除目前方案的全部 ${count} 門待排課程？`)) return;
+  clearSelection();
+  const removed = store.removeUnscheduledCourses();
+  toast(`已刪除 ${removed} 門待排課程`);
+});
+
 on('#resetBtn', 'click', () => {
   if (confirm('確定清空目前方案的所有課程與設定？')) {
     clearSelection();
