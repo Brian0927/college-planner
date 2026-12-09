@@ -145,12 +145,19 @@ export function renderPool() {
 
   /* 課程池 */
   const pool = plan.courses.filter((c) => !c.semester);
+  const poolTags = [...tags];
+  const definitions = store.pendingTagDefinitions;
+  for (const course of pool) {
+    if (!course.tag || poolTags.some(tag => tag.id === course.tag)) continue;
+    const tag = definitions.get(course.tag);
+    if (tag) poolTags.push({ ...tag, bucketId: 'shared-pool', bucketLabel: '共用待排課程', active: true });
+  }
   const kw = keyword.trim().toLowerCase();
   const shown = kw ? pool.filter((c) => c.name.toLowerCase().includes(kw)) : pool;
 
   $('#poolCount').textContent = pool.length ? `${pool.length} 門待排` : '';
   $('#poolContainer').innerHTML = shown.length
-    ? shown.map((c) => chipHTML(c, tags)).join('')
+    ? shown.map((c) => chipHTML(c, poolTags)).join('')
     : `<p class="empty-note">${pool.length ? '沒有符合搜尋的課程。' : '待排清單是空的。從上方匯入規定科目，或自行新增一門課。'}</p>`;
 
   if (!bound) bindEvents();
@@ -369,6 +376,8 @@ function bindEvents() {
     const del = e.target.closest('[data-del]');
     if (del) {
       e.stopPropagation();
+      const pending = store.plan.courses.find(course => course.id === del.dataset.del);
+      if (pending && !pending.semester && !confirm('確定從所有方案的共用待排清單刪除「' + pending.name + '」？')) return;
       if (selectedId === del.dataset.del) selectedId = null;
       return store.removeCourse(del.dataset.del);
     }

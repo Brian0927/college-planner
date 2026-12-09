@@ -17,7 +17,7 @@
  * 開關狀態本身也記在 localStorage，所以打開過一次就會一直保持。
  */
 
-import { DEFAULT_MAJOR_ID, FIFTH_YEAR_TERMS, SEMESTERS, getModule } from '../rulesets/index.js';
+import { ALL_MODULES, DEFAULT_MAJOR_ID, FIFTH_YEAR_TERMS, SEMESTERS, getModule } from '../rulesets/index.js';
 import { OFFERINGS } from '../offerings/index.js';
 import { normalizePlanCourse } from '../engine/plan-rules.js';
 import { migrateProgramTags } from '../engine/programs.js';
@@ -66,13 +66,14 @@ function emptyPlan() {
   };
 }
 
-const workspace = load();
+let workspace = load();
 let plan = workspace.scenarios.find(scenario => scenario.id === workspace.activeId).plan;
 let uid = lastCourseId();
 if (persist) save();
 
 function lastCourseId() {
-  return plan.courses.reduce((max, course) => Math.max(max, Number(String(course.id).slice(1)) || 0), 0);
+  const courses = [...workspace.pendingCourses, ...workspace.scenarios.flatMap(scenario => scenario.plan.courses)];
+  return courses.reduce((max, course) => Math.max(max, Number(String(course.id).slice(1)) || 0), 0);
 }
 
 function activateScenario(id) {
@@ -91,26 +92,149 @@ function load() {
   if (!persist) {
     // 沒開保存就順手清掉殘留資料，避免舊規劃陰魂不散
     clearStoredPlan();
-    return single(emptyPlan());
+    return normalizeWorkspace(single(emptyPlan()));
   }
   try {
     const saved = JSON.parse(localStorage.getItem(SCENARIOS_KEY));
     if (saved?.scenarios?.length && saved.scenarios.some(scenario => scenario.id === saved.activeId)) {
-      return { ...saved, scenarios: saved.scenarios.map(scenario => ({ ...scenario, plan: migrate(scenario.plan) })) };
+      return normalizeWorkspace(saved);
     }
   } catch {
     // 可回讀舊版單一規劃。
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_PLAN_KEYS[0]);
-    return single(raw ? migrate(JSON.parse(raw)) : emptyPlan());
+    return normalizeWorkspace(single(raw ? JSON.parse(raw) : emptyPlan()));
   } catch {
-    return single(emptyPlan());
+    return normalizeWorkspace(single(emptyPlan()));
   }
 }
 
+function validatePlan(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.courses)) {
+    throw new Error('方案缺少課程清單');
+  }
+  for (const field of ['identityIds', 'customIdentities', 'lockedSemesters', 'exchangeSemesters', 'approvedExchangeSemesters']) {
+    if (data[field] != null && !Array.isArray(data[field])) throw new Error('方案欄位格式有誤：' + field);
+  }
+  if (data.options != null && (typeof data.options !== 'object' || Array.isArray(data.options))) {
+    throw new Error('方案設定格式有誤');
+  }
+  if ((data.identityIds || []).some(id => typeof id !== 'string')
+    || (data.customIdentities || []).some(identity => !identity || typeof identity.id !== 'string'
+      || typeof identity.label !== 'string' || typeof identity.type !== 'string')) {
+    throw new Error('方案身分格式有誤');
+  }
+  for (const field of ['lockedSemesters', 'exchangeSemesters', 'approvedExchangeSemesters']) {
+    if ((data[field] || []).some(id => !SEMESTERS.some(semester => semester.id === id))) {
+      throw new Error('方案學期格式有誤');
+    }
+  }
+  if (data.tagEdits != null) {
+    if (typeof data.tagEdits !== 'object' || Array.isArray(data.tagEdits)
+      || (data.tagEdits.custom != null && (!Array.isArray(data.tagEdits.custom)
+        || data.tagEdits.custom.some(tag => !tag || typeof tag.id !== 'string' || typeof tag.label !== 'string')))) {
+      throw new Error('標籤設定格式有誤');
+    }
+    for (const field of ['tags', 'moves']) {
+      if (data.tagEdits[field] != null && (typeof data.tagEdits[field] !== 'object' || Array.isArray(data.tagEdits[field]))) {
+        throw new Error('標籤設定格式有誤');
+      }
+    }
+  }
+  const courseIds = new Set();
+  for (const course of data.courses) {
+    if (course?.id != null && (typeof course.id !== 'string' || !course.id || courseIds.has(course.id))) {
+      throw new Error('課程識別碼格式有誤');
+    }
+    courseIds.add(course?.id);
+    if (!course || typeof course.name !== 'string' || !course.name.trim()
+      || (course.tag != null && typeof course.tag !== 'string')
+      || (course.note != null && typeof course.note !== 'string')
+      || (course.section != null && typeof course.section !== 'string')
+      || (course.customSlots != null && !Array.isArray(course.customSlots))
+      || !Number.isFinite(Number(course.credit)) || Number(course.credit) < 0
+      || (course.semester != null && !SEMESTERS.some(semester => semester.id === course.semester))) {
+      throw new Error('課程名稱、學分或學期格式有誤');
+    }
+  }
+}
+
+/** Merge old per-scenario queues once, preserving repeated courses within a queue. */
+function normalizeWorkspace(data) {
+  if (data?.format && data.format !== 'college-planner-workspace') throw new Error('不支援的規劃檔案格式');
+  if (data?.format && data.version !== 1) throw new Error('不支援的規劃檔案版本');
+  const source = Array.isArray(data?.scenarios) ? data : {
+    activeId: 'original', scenarios: [{ id: 'original', name: '匯入方案', plan: data }],
+  };
+  if (!source.scenarios.length) throw new Error('檔案沒有方案');
+  const ids = new Set();
+  const scenarios = source.scenarios.map(scenario => {
+    if (!scenario || typeof scenario.id !== 'string' || !scenario.id
+      || ids.has(scenario.id) || typeof scenario.name !== 'string' || !scenario.name.trim()) {
+      throw new Error('方案名稱或識別碼格式有誤');
+    }
+    ids.add(scenario.id);
+    validatePlan(scenario.plan);
+    return { id: scenario.id, name: scenario.name, plan: migrate(scenario.plan) };
+  });
+  if (source.pendingTags != null && (!Array.isArray(source.pendingTags)
+    || source.pendingTags.some(tag => !tag || typeof tag.id !== 'string' || typeof tag.label !== 'string'))) {
+    throw new Error('共用待排標籤格式有誤');
+  }
+  const pendingTags = new Map((source.pendingTags || []).map(tag => [tag.id, tag]));
+  for (const scenario of scenarios) {
+    for (const tag of applyTagEdits(mergeModules(modulesFor(scenario.plan)), scenario.plan.tagEdits).tags) {
+      pendingTags.set(tag.id, tag);
+    }
+  }
+  const pendingCourses = [];
+  const slots = new Map();
+  const queues = [];
+  if (source.pendingCourses != null) {
+    validatePlan({ courses: source.pendingCourses });
+    if (source.pendingCourses.some(course => course.semester)) throw new Error('共用待排課程不可包含學期排課');
+    queues.push(migrate({ courses: source.pendingCourses }, false).courses);
+  }
+  queues.push(...scenarios.map(scenario => scenario.plan.courses.filter(course => !course.semester)));
+  for (const queue of queues) {
+    const occurrences = new Map();
+    for (const course of queue) {
+      const key = JSON.stringify([course.name.replace(/\s+/g, '').toLowerCase(), course.credit,
+        course.tag, course.note || '', course.section, course.customSlots]);
+      const occurrence = occurrences.get(key) || 0;
+      occurrences.set(key, occurrence + 1);
+      if (!slots.has(key)) slots.set(key, []);
+      const matches = slots.get(key);
+      if (matches[occurrence]) continue;
+      const id = source.format && queue === queues[0] && typeof course.id === 'string'
+        ? course.id : globalThis.crypto.randomUUID();
+      const copy = { ...course, id, semester: null };
+      matches[occurrence] = copy;
+      pendingCourses.push(copy);
+    }
+  }
+  for (const scenario of scenarios) {
+    scenario.plan.courses = scenario.plan.courses.filter(course => course.semester);
+  }
+  return {
+    format: 'college-planner-workspace', version: 1,
+    activeId: ids.has(source.activeId) ? source.activeId : scenarios[0].id,
+    scenarios, pendingCourses,
+    pendingTags: [...pendingTags.values()].filter(tag => pendingCourses.some(course => course.tag === tag.id)),
+  };
+}
+
+function visiblePendingCourses() {
+  return workspace.pendingCourses.filter(course => !plan.courses.some(scheduled => scheduled.poolId === course.id));
+}
+
+function findCourse(id) {
+  return plan.courses.find(course => course.id === id) || visiblePendingCourses().find(course => course.id === id);
+}
+
 /** 舊版規劃檔（v1 用 rulesetId ＋ options.minor）自動轉成 v2 的身分模組 */
-function migrate(data) {
+function migrate(data, normalizeCourses = true) {
   const base = emptyPlan();
   const out = {
     ...base,
@@ -129,6 +253,7 @@ function migrate(data) {
       const customSlots = slotsOrNull(c.customSlots);
       return {
         ...c,
+        id: c.id || globalThis.crypto.randomUUID(),
         credit: Number(c.credit) || 0,
         section: customSlots ? null : c.section || null,
         customSlots,
@@ -169,7 +294,7 @@ function migrate(data) {
   out.courses.forEach(c => { if (removedTags.has(c.tag)) c.tag = 'tag.major-elective'; });
   delete out.options.minor;
   delete out.rulesetId;
-  out.courses.forEach(c => normalizePlanCourse(c, out.options));
+  if (normalizeCourses) out.courses.forEach(c => normalizePlanCourse(c, out.options));
   migrateProgramTags(out.courses, getModule(out.majorId));
   return out;
 }
@@ -186,6 +311,10 @@ function save() {
 function commit() {
   plan.courses.forEach(c => normalizePlanCourse(c, plan.options));
   migrateProgramTags(plan.courses, getModule(plan.majorId));
+  const definitions = new Map(workspace.pendingTags.map(tag => [tag.id, tag]));
+  for (const tag of currentTags()) definitions.set(tag.id, tag);
+  workspace.pendingTags = [...definitions.values()].filter(tag =>
+    workspace.pendingCourses.some(course => course.tag === tag.id));
   save();
   listeners.forEach((fn) => fn(plan));
 }
@@ -283,6 +412,15 @@ export const store = {
   get activeScenarioId() {
     return workspace.activeId;
   },
+  get pendingTagDefinitions() {
+    const tags = new Map([...ALL_MODULES.flatMap(module => module.tags || []), ...workspace.pendingTags].map(tag => [tag.id, tag]));
+    for (const scenario of workspace.scenarios) {
+      for (const tag of applyTagEdits(mergeModules(modulesFor(scenario.plan)), scenario.plan.tagEdits).tags) {
+        tags.set(tag.id, tag);
+      }
+    }
+    return tags;
+  },
   get scenarios() {
     return workspace.scenarios.map(({ id, name }) => ({ id, name }));
   },
@@ -310,7 +448,7 @@ export const store = {
   },
   selectScenario: activateScenario,
   get plan() {
-    return plan;
+    return { ...plan, courses: [...plan.courses, ...visiblePendingCourses()] };
   },
   /** 合併所有身分模組後的規則集，引擎吃這個 */
   get ruleset() {
@@ -431,8 +569,11 @@ export const store = {
       section: null,
       customSlots: null,
     };
+    normalizePlanCourse(course, plan.options);
+    migrateProgramTags([course], getModule(plan.majorId));
     autoPickSection(course);
-    plan.courses.push(course);
+    if (semester) plan.courses.push(course);
+    else workspace.pendingCourses.push(course);
     commit();
     return course;
   },
@@ -447,40 +588,60 @@ export const store = {
       section: c.section || null,
       customSlots: null,
     }));
-    added.forEach(settleSection);
-    plan.courses.push(...added);
+    added.forEach(course => {
+      normalizePlanCourse(course, plan.options);
+      settleSection(course);
+    });
+    migrateProgramTags(added, getModule(plan.majorId));
+    plan.courses.push(...added.filter(course => course.semester));
+    workspace.pendingCourses.push(...added.filter(course => !course.semester));
     commit();
     return added;
   },
   updateCourse(id, patch) {
-    const c = plan.courses.find((x) => x.id === id);
+    const c = findCourse(id);
     if (!c || isLocked(c.semester)) return;
     Object.assign(c, patch);
+    normalizePlanCourse(c, plan.options);
+    migrateProgramTags([c], getModule(plan.majorId));
     commit();
   },
   removeCourse(id) {
-    const c = plan.courses.find((x) => x.id === id);
+    const c = findCourse(id);
     if (!c || isLocked(c.semester)) return;
-    plan.courses = plan.courses.filter((x) => x.id !== id);
+    if (c.semester) plan.courses = plan.courses.filter((x) => x.id !== id);
+    else workspace.pendingCourses = workspace.pendingCourses.filter(course => course.id !== id);
     commit();
   },
   removeUnscheduledCourses() {
-    const count = plan.courses.filter(course => !course.semester).length;
-    if (!count) return 0;
-    plan.courses = plan.courses.filter(course => course.semester);
+    const ids = new Set(visiblePendingCourses().map(course => course.id));
+    if (!ids.size) return 0;
+    workspace.pendingCourses = workspace.pendingCourses.filter(course => !ids.has(course.id));
     commit();
-    return count;
+    return ids.size;
   },
   assign(id, semester) {
-    const c = plan.courses.find((x) => x.id === id);
-    if (!c || c.semester === semester) return false;
-    // 最後一道防線：搬出去或搬進來，只要有一邊鎖住就不動
-    if (isLocked(c.semester) || isLocked(semester)) return false;
-    c.semester = semester;
-    // 自訂時段是為原本那個學期設的，換學期（含拖回待排課程）就清掉
-    c.customSlots = null;
-    // 拖回待排課程時保留選班（還沒決定學期，沒得比）；換到別的學期才檢查、才自動選
-    settleSection(c);
+    const course = findCourse(id);
+    if (!course || course.semester === semester) return false;
+    if (isLocked(course.semester) || isLocked(semester)) return false;
+    if (semester && !SEMESTERS.some(candidate => candidate.id === semester)) return false;
+    if (!course.semester) {
+      const scheduled = { ...structuredClone(course), id: 'c' + ++uid, poolId: course.id, semester };
+      scheduled.customSlots = null;
+      settleSection(scheduled);
+      plan.courses.push(scheduled);
+    } else if (semester) {
+      course.semester = semester;
+      course.customSlots = null;
+      settleSection(course);
+    } else {
+      const pool = workspace.pendingCourses.find(pending => pending.id === course.poolId);
+      if (!pool) {
+        workspace.pendingCourses.push({ ...structuredClone(course), id: globalThis.crypto.randomUUID(),
+          poolId: undefined, semester: null, customSlots: null });
+      }
+      plan.courses = plan.courses.filter(candidate => candidate.id !== course.id);
+    }
     commit();
     return true;
   },
@@ -518,7 +679,7 @@ export const store = {
   },
   /** 選班。只能選目前學期找得到的科號；傳 null 取消選班 */
   setSection(id, no) {
-    const c = plan.courses.find((x) => x.id === id);
+    const c = findCourse(id);
     if (!c || isLocked(c.semester)) return false;
     if (no && !findSection(OFFERINGS, termKeyOf(c.semester), no)) return false;
     c.section = no || null;
@@ -532,7 +693,7 @@ export const store = {
    * 課要已經排進學期、而且學期沒鎖住才能設。
    */
   setCustomSlots(id, slots) {
-    const c = plan.courses.find((x) => x.id === id);
+    const c = findCourse(id);
     if (!c || !c.semester || isLocked(c.semester)) return false;
     c.customSlots = slotsOrNull(slots);
     if (c.customSlots) c.section = null;
@@ -541,7 +702,7 @@ export const store = {
   },
   hasCourse(name) {
     const key = String(name).replace(/\s+/g, '').toLowerCase();
-    return plan.courses.some((c) => c.name.replace(/\s+/g, '').toLowerCase() === key);
+    return this.plan.courses.some((c) => c.name.replace(/\s+/g, '').toLowerCase() === key);
   },
 
   /* 學期鎖定：鎖住的學期不接受搬入、搬出，裡面的課也不能改標籤或備註 */
@@ -606,22 +767,42 @@ export const store = {
     commit();
   },
 
+  /* 跨裝置備份包含全部方案和共用待排課程。 */
+  exportWorkspace() {
+    return JSON.stringify({ ...workspace, exportedAt: new Date().toISOString() }, null, 2);
+  },
+  previewImport(json) {
+    const next = normalizeWorkspace(typeof json === 'string' ? JSON.parse(json) : json);
+    return { scenarios: next.scenarios.length, pending: next.pendingCourses.length,
+      scheduled: next.scenarios.reduce((count, scenario) => count + scenario.plan.courses.length, 0) };
+  },
+  importWorkspace(json) {
+    const next = normalizeWorkspace(typeof json === 'string' ? JSON.parse(json) : json);
+    workspace = next;
+    plan = workspace.scenarios.find(scenario => scenario.id === workspace.activeId).plan;
+    uid = lastCourseId();
+    commit();
+  },
+
   /* 檔案 */
   exportPlan() {
-    return JSON.stringify({ ...plan, exportedAt: new Date().toISOString() }, null, 2);
+    return JSON.stringify(this.plan, null, 2);
   },
   importPlan(json) {
     const data = typeof json === 'string' ? JSON.parse(json) : json;
     if (!data || !Array.isArray(data.courses)) throw new Error('這個檔案裡沒有課程資料');
-    plan = migrate(data);
-    workspace.scenarios.find(scenario => scenario.id === workspace.activeId).plan = plan;
+    const current = workspace.scenarios.find(scenario => scenario.id === workspace.activeId);
+    const next = normalizeWorkspace({ ...workspace, scenarios: workspace.scenarios.map(scenario =>
+      scenario === current ? { ...scenario, plan: data } : scenario) });
+    workspace = next;
+    plan = workspace.scenarios.find(scenario => scenario.id === workspace.activeId).plan;
     uid = lastCourseId();
     commit();
   },
   reset() {
     plan = emptyPlan();
     workspace.scenarios.find(scenario => scenario.id === workspace.activeId).plan = plan;
-    uid = 0;
+    uid = lastCourseId();
     commit();
   },
 };

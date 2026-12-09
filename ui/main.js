@@ -7,7 +7,7 @@
  */
 
 /** 版本標記：畫面右下角會顯示，用來確認瀏覽器跑的是不是最新檔案 */
-export const BUILD = 'v36';
+export const BUILD = 'v37';
 
 import { evaluate } from '../engine/index.js';
 import { store } from './store.js';
@@ -64,7 +64,7 @@ function renderHeader(report) {
   setHTML(
     '#persistNote',
     store.persistEnabled
-      ? '規劃<strong>只儲存在這個瀏覽器中</strong>，不會上傳，換裝置或換瀏覽器就看不到。共用電腦請記得用完取消勾選。'
+      ? '規劃<strong>只儲存在這個瀏覽器中</strong>，可用「匯出資料／匯入資料」帶到其他裝置。共用電腦請記得用完取消勾選。'
       : '<strong>這個頁面不會保存資料</strong>，關掉或重新整理就會清空。勾選右上角「自動保存」可存在這個瀏覽器裡。'
   );
   setText('#ledgerTotal', num(t.target));
@@ -139,6 +139,40 @@ function on(selector, event, handler) {
   el.addEventListener(event, handler);
 }
 
+on('#exportBtn', 'click', () => {
+  const blob = new Blob([store.exportWorkspace()], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'College-Planner_' + new Date().toISOString().slice(0, 10) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('已匯出全部方案與共用待排課程');
+});
+on('#importBtn', 'click', () => $('#importFile').click());
+let importing = false;
+on('#importFile', 'change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || importing) return;
+  importing = true;
+  $('#importBtn').disabled = true;
+  try {
+    const json = await file.text();
+    const summary = store.previewImport(json);
+    const message = `匯入檔案包含 ${summary.scenarios} 個方案、${summary.scheduled} 門已排課程及 ${summary.pending} 門共用待排課程。\n確定以此檔案取代這個瀏覽器目前的全部方案及待排資料？`;
+    if (!confirm(message)) return;
+    clearSelection();
+    store.importWorkspace(json);
+    toast(store.persistEnabled ? '全部方案與共用待排課程已匯入並保存' : '資料已匯入，開啟「自動保存」可保留至下次使用');
+  } catch (error) {
+    toast('匯入失敗：' + error.message);
+  } finally {
+    importing = false;
+    $('#importBtn').disabled = false;
+  }
+});
+
 on('#scenarioPick', 'change', event => {
   clearSelection();
   store.selectScenario(event.target.value);
@@ -165,14 +199,14 @@ on('#helpBtn', 'click', openHelp);
 on('#clearPoolBtn', 'click', () => {
   const count = store.plan.courses.filter(course => !course.semester).length;
   if (!count) return toast('目前沒有待排課程');
-  if (!confirm(`確定刪除目前方案的全部 ${count} 門待排課程？`)) return;
+  if (!confirm(`確定從共用待排清單刪除這 ${count} 門課程？這會套用至所有方案。`)) return;
   clearSelection();
   const removed = store.removeUnscheduledCourses();
   toast(`已刪除 ${removed} 門待排課程`);
 });
 
 on('#resetBtn', 'click', () => {
-  if (confirm('確定清空目前方案的所有課程與設定？')) {
+  if (confirm('確定清空目前方案的學期排課與設定？共用待排課程請用「刪除全部待排」管理。')) {
     clearSelection();
     store.reset();
     toast('已清空');
